@@ -144,6 +144,21 @@ LDFLAGS_EXTRA_MODEL2 = $(H89_LDFLAGS) -pragma-define:CRT_TRIM_BSS=1
 model4:
 	FUJINET=$(or $(FUJINET),nio) ./support/model4/build.sh
 
+# Commodore 64 (cc65). Not in PLATFORMS yet: only the C64 Ultimate build has
+# been tried, on an Ultimate's own network with no FujiNet:
+#   make c64 C64U=1    r2r/c64/fujitzee.prg
+# It reaches the server through the Ultimate Command Interface, directly or
+# through a relay (src/c64/c64u.c), and keeps app keys on the drive it was
+# loaded from (src/c64/fujinet.c). C64U_DEBUG=1 shows each request's result.
+# The game ends below $C000, where the screen, sprites and character set go.
+ifdef C64U
+  CFLAGS_EXTRA_C64 += -DC64U -DCUSTOM_FUJINET_CALLS
+  ifdef C64U_DEBUG
+    CFLAGS_EXTRA_C64 += -DC64U_DEBUG
+  endif
+endif
+LDFLAGS_EXTRA_C64 += -Wl -D,__HIMEM__=0xC000
+
 # CoCo: optimization + memory layout from old Makefile.coco
 CFLAGS_EXTRA_COCO  += -fomit-frame-pointer -O2 -Wno-const
 
@@ -227,9 +242,10 @@ adam/r2r-post::
 
 include mekkogx/toplevel-rules.mk
 
-# Atari 7800, Atari 5200 and SMS are not in PLATFORMS (see above), so
-# `make atari7800`, `make atari5200` and `make sms` need spelling out
-.PHONY: atari7800 atari5200 sms
+# Atari 7800, Atari 5200, SMS and C64 are not in PLATFORMS (see above), so
+# `make atari7800`, `make atari5200`, `make sms` and `make c64` need spelling out
+.PHONY: atari7800 atari5200 sms c64
+c64: $(R2R_DIR)/c64/$(PRODUCT)
 atari7800: $(R2R_DIR)/atari7800/$(PRODUCT)
 atari5200: $(R2R_DIR)/atari5200/$(PRODUCT)
 sms: $(R2R_DIR)/sms/$(PRODUCT)

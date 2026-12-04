@@ -19,6 +19,7 @@ Fujitzee is a clone of the popular Yahtzee dice game.
 * **Heathkit H89** *(HDOS and CP/M, on the H19 terminal, over the H89 FujiNet card)*
 * **TRS-80 Model II** *(Pickles & Trout CP/M)*
 * **TRS-80 Model 4/4P** *(LS-DOS 6.3, fujinet-nio or FujiNet over RS-232)*
+* **Commodore 64 Ultimate / Ultimate 64** *(no FujiNet: over the Ultimate Command Interface's network)*
 * *Please contribute to add more!*
 
 ### To build
@@ -26,6 +27,31 @@ Fujitzee is a clone of the popular Yahtzee dice game.
 `make` builds Atari, Apple II, CoCo 1/2, MS-DOS, Dragon, Adam, NES, both
 H89 programs and the Model II into `r2r/<platform>/`, against fujinet-lib's
 main branch, which it clones into `_cache/`. `make <platform>` builds one.
+
+### To build: *Commodore 64 Ultimate*
+
+```
+make c64 C64U=1               # -> r2r/c64/fujitzee.prg
+make c64 C64U=1 C64U_DEBUG=1  # each request's result on the bottom row
+```
+
+For the Commodore 64 Ultimate and the Ultimate 64 / Ultimate-II+, with no
+FujiNet: the game reaches the server through the Ultimate Command Interface's
+network target (turn the Command Interface on in the Ultimate menu; on the C64
+Ultimate it is under Memory & ROMs, on the others under C64 and Cartridge
+Settings). On first start it asks for the server, or for a relay such as
+[fujinet-uci-relay](https://github.com/sidchoudhuri/fujinet-uci-relay), which
+also takes the game's HTTPS server, and keeps the answer, like the app keys,
+in files on the disk it was loaded from. Copy `fujitzee.prg` to a disk image
+(`c1541 -format fujitzee,fz d64 fujitzee.d64 -write r2r/c64/fujitzee.prg fujitzee`).
+
+The board is the Atari's, drawn with its character set in multicolour text
+mode (the Atari's 4 colour characters are the C64's multicolour ones), on the
+MS-DOS client's 25 row layout. Sprites stand in for the Atari's player/missile
+graphics: the active player's column and the frame around the die under the
+cursor. Joystick in port 2, or the cursor keys, SPACE or RETURN; RUN/STOP for
+the menu. A build for a C64 with a real FujiNet (`make c64` alone) is not
+tested.
 
 ### To build: *CoCo*
 
