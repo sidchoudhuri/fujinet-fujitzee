@@ -279,6 +279,7 @@ static unsigned int server_port(void)
 }
 
 static unsigned char got404;  // the last http_once() got a 400 or 404 (not a relay)
+static unsigned char got503;  // the last http_once() got a 503 (a relay still waking up)
 
 #ifdef C64U_DEBUG
 // Debug build (make ... C64U_DEBUG=1): after each request, a line on the
@@ -324,7 +325,7 @@ static uint16_t http_once(const char *url, unsigned char *buffer, uint16_t max_l
   static unsigned char code[3];
   static unsigned char hline[24];  // the start of the header line being read
 
-  got404 = 0;
+  got404 = got503 = 0;
   code[0] = code[1] = code[2] = 0;
   DBG(dbgStage = 'o'; dbgReads = 0; dbgBytes = 0;)
   path = url;
@@ -464,6 +465,7 @@ static uint16_t http_once(const char *url, unsigned char *buffer, uint16_t max_l
       if (hpos == 12) {
         ok200 = (code[0] == '2' && code[1] == '0' && code[2] == '0');
         got404 = (code[0] == '4' && code[1] == '0' && (code[2] == '4' || code[2] == '0'));
+        got503 = (code[0] == '5' && code[1] == '0' && code[2] == '3');
       }
       // End of headers: CR LF CR LF
       if (b == ((match & 1) ? 0x0A : 0x0D)) {
@@ -505,7 +507,7 @@ done:
 static unsigned char form;
 static char formServer[81];  // the server the form was found for
 
-uint16_t c64u_http_get(const char *url, unsigned char *buffer, uint16_t max_len)
+static uint16_t http_get(const char *url, unsigned char *buffer, uint16_t max_len)
 {
   static uint16_t n;
 
@@ -535,6 +537,31 @@ uint16_t c64u_http_get(const char *url, unsigned char *buffer, uint16_t max_len)
     n = http_once(url, buffer, max_len, 0);
   }
   return n;
+}
+
+// A relay on a sleeping free dyno answers the request that wakes it with 503
+// and is up a few seconds later, so try again rather than fail: up to 5 more
+// times, 3 seconds apart (about 15 seconds in all).
+#define WAKE_TRIES 5
+#define WAKE_JIFFIES 180
+
+uint16_t c64u_http_get(const char *url, unsigned char *buffer, uint16_t max_len)
+{
+  static uint16_t n;
+  static unsigned char tries, j, last;
+
+  for (tries = 0; ; ++tries) {
+    n = http_get(url, buffer, max_len);
+    if (n || !got503 || tries == WAKE_TRIES)
+      return n;
+
+    // Wait on the jiffy clock
+    for (j = 0; j < WAKE_JIFFIES; ++j) {
+      last = PEEK(0xA2);
+      while (PEEK(0xA2) == last)
+        ;
+    }
+  }
 }
 
 /* ---------------------------------------------------------------------------

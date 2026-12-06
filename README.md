@@ -42,7 +42,9 @@ Ultimate it is under Memory & ROMs, on the others under C64 and Cartridge
 Settings). On first start it asks for the server, or for a relay such as
 [fujinet-uci-relay](https://github.com/sidchoudhuri/fujinet-uci-relay), which
 also takes the game's HTTPS server, and keeps the answer, like the app keys,
-in files on the disk it was loaded from. Copy `fujitzee.prg` to a disk image
+in files on the disk it was loaded from. A relay that answers 503 while it
+wakes (a sleeping free dyno) is asked again, up to 5 more times, 3 seconds
+apart. Copy `fujitzee.prg` to a disk image
 (`c1541 -format fujitzee,fz d64 fujitzee.d64 -write r2r/c64/fujitzee.prg fujitzee`).
 
 The board is the Atari's, drawn with its character set in multicolour text
